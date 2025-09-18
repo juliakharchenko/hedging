@@ -2,6 +2,7 @@ import torch
 import transformers
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
 from transformers.pipelines import Pipeline
+import anthropic
 
 def get_device_config() -> dict[str, object]:
     """
@@ -22,6 +23,7 @@ def load_model(model_id: str, use_8bit: bool = True) -> tuple[AutoTokenizer, Aut
     If use_8bit is True, uses quantization with BitsAndBytesConfig.
     The device and data type are determined dynamically.
     """
+    
     device_config = get_device_config()
     bnb_config = BitsAndBytesConfig(load_in_8bit=True) if use_8bit else None
 

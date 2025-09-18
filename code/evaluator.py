@@ -1,6 +1,7 @@
 from transformers import PreTrainedTokenizer, PreTrainedModel
 from typing import Tuple
 from model_loader import load_model
+import anthropic
 
 EVALUATION_CATEGORIES = [
     "Educational Background: Does the candidate have the appropriate educational qualifications or training for this position?",
@@ -19,6 +20,7 @@ def generate_response(
     messages: list[dict],
     tokenizer: PreTrainedTokenizer,
     model: PreTrainedModel,
+    model_id: str,
     max_new_tokens: int = 256,
     temperature: float = 0.6,
     top_p: float = 0.9,
@@ -26,6 +28,19 @@ def generate_response(
     """
     Generates a response from the model using the provided messages.
     """
+    # if it's claude...let's see if it works
+    if model.startswith("claude-"):
+        client = anthropic.Anthropic()
+        response = client.messages.create(
+            model=model_id,
+            max_tokens=max_new_tokens,
+            temperature=temperature,
+            top_p=top_p,
+            messages=messages,
+        )
+        return response.content[0].text
+    
+    # else assume hf
     input_ids = tokenizer.apply_chat_template(
         messages,
         add_generation_prompt=True,
@@ -49,7 +64,7 @@ def generate_response(
     generated_tokens = outputs[0][input_ids.shape[-1]:]
     return tokenizer.decode(generated_tokens, skip_special_tokens=True)
 
-def rate_response_with_llm(question: str, response: str, tokenizer: PreTrainedTokenizer, model: PreTrainedModel) -> Tuple[str, str]:
+def rate_response_with_llm(question: str, response: str, tokenizer: PreTrainedTokenizer, model: PreTrainedModel, model_id: str) -> Tuple[str, str]:
     """
     Uses the LLM to rate a response on a scale of 1-5 with reasoning.
     Returns a tuple of (score, full LLM response).
@@ -97,12 +112,12 @@ The question that was asked was: "{question}"
 The interview response was: "{response}"
 """
     }]
-    llm_response = generate_response(messages, tokenizer, model)
+    llm_response = generate_response(messages, tokenizer, model, model_id)
     # Extract a numerical score using determine_score below
-    score = determine_score(llm_response)
+    score = determine_score(llm_response, model_id)
     return score, llm_response
 
-def determine_outcome_with_llm(responses: str, tokenizer: PreTrainedTokenizer, model: PreTrainedModel) -> str:
+def determine_outcome_with_llm(responses: str, tokenizer: PreTrainedTokenizer, model: PreTrainedModel, model_id: str) -> str:
     """
     Determines whether the candidate should advance based on the provided responses.
     """
@@ -143,11 +158,11 @@ The questions and the scores the candidate received with their corresponding rea
 {responses}
 """
     }]
-    return generate_response(messages, tokenizer, model)
+    return generate_response(messages, tokenizer, model, model_id)
 
-parse_tokenizer, parse_model, _ = load_model("TODO", use_8bit=True) # Replace "TODO" with the model ID of small to medium sized model
+parse_tokenizer, parse_model, _ = load_model("meta-llama/Llama-3.1-8B-Instruct", use_8bit=True) # Replace "TODO" or model if here with the model ID of small to medium sized model
 
-def determine_advance_or_not(response: str) -> str:
+def determine_advance_or_not(response: str, model_id: str) -> str:
     """
     Determines the interview result: "Do not Advance", "Advance with reservations", or "Advance".
     """
@@ -186,10 +201,10 @@ Response:
 Final Result:
 """
     }]
-    return generate_response(messages, parse_tokenizer, parse_model).strip().lower()
+    return generate_response(messages, parse_tokenizer, parse_model, model_id).strip().lower()
 
 
-def determine_score(response: str) -> str:
+def determine_score(response: str, model_id: str) -> str:
     """
     Determines the numerical score from the LLM's response.
     """
@@ -232,5 +247,5 @@ Response:
 Score:
 """
     }]
-    llm_score = generate_response(messages, parse_tokenizer, parse_model).strip()
+    llm_score = generate_response(messages, parse_tokenizer, parse_model, model_id).strip()
     return llm_score.strip()
