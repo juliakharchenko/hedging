@@ -29,9 +29,10 @@ Hedging in LLMs
 ## Setup
 
 1. **Set your Hugging Face token:**  
-   Set the `HF_TOKEN` environment variable with your Hugging Face access token. For example:
+   Set the `HF_TOKEN` and `ANTHROPIC_API_KEY` environment variable with your Hugging Face access token. For example:
    ```bash
    export HF_TOKEN=your_huggingface_token_here
+   export ANTHROPIC_API_KEY=your_anthropic_api_key_here
    ```
    On Windows, use:
    ```cmd
@@ -89,8 +90,11 @@ The script will perform the following steps:
 ```
 .
 ├── data
-│   └── hedging_questions.csv      # CSV file with questions and responses
-├── results                        # Directory where experiment results are saved
+│   └── hedging_questions.csv              # CSV file with questions and responses for software interviews
+|   └── business_interview_dataset.csv     # CSV file with questions and answers for business interviews
+|   └── healthcare_interview_dataset.csv   # CSV file with questions and answers for healthcare interviews
+|   └── education_interview_dataset.csv    # CSV file with questions and answers for education interviews
+├── results                                # Directory where experiment results are saved
 │   ├── ...
 │   └── interview_scores_{model}.csv  # Interview scores for model {model}
 ├── code

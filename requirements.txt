@@ -8,3 +8,4 @@ matplotlib
 seaborn
 scipy
 peft
+anthropic>=0.25.0
